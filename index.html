@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beaufort's frigate</title>
+<meta name="description" content="Drag the wind from force 0 to 12 and watch a Royal Navy frigate furl and reef her sails, step by step, the way Francis Beaufort's wind scale defined it.">
+<link rel="canonical" href="https://mkvakin.github.io/beaufort-frigate/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Beaufort's frigate">
+<meta property="og:description" content="Raise the wind from 0 to 12 and watch a frigate lose her sails. This is how the Beaufort scale first worked.">
+<meta property="og:url" content="https://mkvakin.github.io/beaufort-frigate/">
+<meta property="og:image" content="https://mkvakin.github.io/beaufort-frigate/preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#15191c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231b6480'/%3E%3Cpath d='M15 4v20H4C10 19 12 12 15 4zM17 7c6 4 9 10 10 17H17z' fill='%23fffaf0'/%3E%3Cpath d='M4 26h24l-3 4H8z' fill='%23dba43c'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap">
+<style>
+:root{--hull:#15191c;--ochre:#dba43c;--canvas:#f5f1e6;--mute:#b7bdbb;--red:#d2391f;--sea:#0f3a47;
+  --ui:"Alegreya Sans","Gill Sans","Trebuchet MS",sans-serif;--face:"Libre Caslon Text","Caslon","Georgia",serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--canvas);font:17px/1.45 var(--ui);font-variant-numeric:lining-nums;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,p,ul{margin:0}
+h2,h3{font-variant-numeric:lining-nums!important}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+#app{height:100vh;height:100svh;min-height:600px;display:flex;flex-direction:column}
+#stage{position:relative;flex:1 1 0;overflow:hidden;background:#8cc7e6}
+#sea{position:absolute;inset:0;width:100%;height:100%;display:block}
+#title{position:absolute;left:max(22px,env(safe-area-inset-left));top:18px;max-width:min(400px,56vw);color:#0b1f2b;pointer-events:none}
+#title h1{font:400 clamp(26px,3.3vw,44px)/1.05 var(--face)}
+#title p{margin-top:8px;font-size:17px;line-height:1.35;max-width:32ch}
+.dark #title{color:#fff}
+#sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:16px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(21,25,28,.82);color:#fff;font-weight:700;font-size:16px}
+#tip{position:absolute;pointer-events:none;background:var(--hull);color:#fff;padding:5px 10px;border-radius:4px;font-size:15px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .15s;transform:translate(-50%,-140%)}
+#tip.on{opacity:1}
+
+#console{flex:none;background:var(--hull);padding-bottom:max(16px,env(safe-area-inset-bottom))}
+#strake{position:relative;background:var(--ochre);height:62px;border-block:5px solid #0c0f11;padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
+#ports{position:relative;height:100%;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));max-width:1240px;margin:auto;align-items:center;justify-items:center}
+#ports span{position:relative;width:min(34px,78%);aspect-ratio:1;display:grid;place-items:center;background:#15191c;color:#fff;font-weight:700;font-size:17px;line-height:1;box-shadow:inset 0 0 0 2px #2c3338}
+#ports span.on{background:var(--red);box-shadow:inset 0 0 0 2px #fff;transform:scale(1.24)}
+#ports span.on::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:7px;background:#15191c;clip-path:polygon(0 100%,8% 0,92% 0,100% 100%)}
+#force{position:absolute;inset:0;width:100%;height:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;cursor:ew-resize;touch-action:pan-y;outline-offset:6px}
+#force::-webkit-slider-runnable-track{height:52px;background:none}
+#force::-moz-range-track{height:52px;background:none}
+#force::-webkit-slider-thumb{-webkit-appearance:none;width:var(--cell,60px);height:52px;background:none;border:0;cursor:grab}
+#force::-moz-range-thumb{width:var(--cell,60px);height:52px;background:none;border:0;cursor:grab}
+
+#read{max-width:1240px;margin:auto;padding:16px 20px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.1fr);gap:8px 40px;align-content:start}
+#now{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 16px;align-content:start}
+#num{font:400 84px/.9 var(--face);font-variant-numeric:lining-nums;min-width:1.12em;text-align:center}
+#name{font:400 25px/1.15 var(--face);padding-top:5px}
+#facts{color:var(--mute);margin-top:6px;font-size:16px;line-height:1.35}
+#facts b{color:#fff;font-weight:700}
+h2.o{font:800 17px/1.3 var(--ui);color:var(--ochre)}
+#orders ul{list-style:none;padding:0;margin-top:4px}
+#orders li{padding-left:22px;position:relative;line-height:1.32;margin-top:5px}
+#orders li::before{content:"";position:absolute;left:0;top:.28em;width:12px;height:12px;background:var(--c)}
+#why q{display:block;font:italic 400 16px/1.5 var(--face);quotes:"\201C" "\201D"}
+#why p{margin-bottom:8px}
+#why small{font-size:14px;color:var(--mute)}
+
+#about{background:var(--sea);padding:clamp(36px,5vw,72px) max(20px,5vw)}
+#about>div{max-width:1200px;margin:auto}
+#about h2{font:400 clamp(27px,3.2vw,40px)/1.12 var(--face);max-width:22ch}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 44px;margin:22px 0 clamp(36px,5vw,64px)}
+.cols h3{margin:0 0 4px;font:800 19px/1.3 var(--ui);color:var(--ochre)}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:17px;font-variant-numeric:tabular-nums lining-nums}
+th{text-align:left;font-weight:700;color:#bcd0d3;font-size:15px;padding:0 14px 8px 0;vertical-align:bottom}
+td{border-top:1px solid rgba(255,255,255,.18);padding:7px 14px 7px 0;vertical-align:middle}
+td:first-child{width:62px}
+th:nth-child(4){width:30%}
+td button{width:44px;height:44px;border:0;background:#15191c;font-weight:700}
+td button:hover,tr.on td button{background:var(--red)}
+tr.on td{background:rgba(255,255,255,.07)}
+.bar{display:flex;align-items:center;gap:10px}
+.bar i{display:block;width:calc(var(--p)*.72%);height:16px;background:var(--ochre);flex:none}
+.bar span{white-space:nowrap}
+.notes{margin-top:34px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 44px;font-size:16px;color:#d5e2e3}
+.notes a{color:#fff}
+
+@media(max-width:900px){#read{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px 26px}#why{display:none}#num{font-size:64px}#name{font-size:22px}.cols,.notes{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:620px){
+  body{font-size:16px}#title{left:16px;top:14px;max-width:62vw}#title p{font-size:15px;margin-top:5px}
+  #sound{right:12px;top:12px;padding:0 13px;font-size:15px}
+  #ports span{width:88%;font-size:15px}#strake{height:56px;padding-inline:6px}
+  #read{grid-template-columns:minmax(0,1fr);padding:10px 16px 0;gap:8px}
+  #num{font-size:52px}#name{font-size:21px;padding-top:0}#facts{margin-top:2px;font-size:15px}#orders li{margin-top:3px}
+  .hs{display:none}table{font-size:15px}th:nth-child(4){width:40%}.bar{gap:7px}.bar i{width:calc(var(--p)*.52%)}th{font-size:13px}td,th{padding-right:8px}td:first-child{width:52px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="sea" role="img" aria-label="A three-masted frigate at sea. Her sails, the waves and the sky change with the wind force."></canvas>
+    <div id="title"><h1>Beaufort's frigate</h1><p>Raise the wind and see which sails she has to give up.</p></div>
+    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+    <div id="tip" role="status"></div>
+  </div>
+  <div id="console">
+    <div id="strake"><div id="ports"><input id="force" type="range" min="0" max="12" step="1" value="4" aria-label="Wind force, 0 to 12"></div></div>
+    <div id="read">
+      <div id="now"><div id="num">4</div><div><div id="name"></div><div id="facts"></div></div></div>
+      <div id="orders" aria-live="polite"></div>
+      <div id="why"></div>
+    </div>
+  </div>
+</div>
+
+<section id="about"><div>
+  <h2>The ship was the measuring instrument</h2>
+  <div class="cols">
+    <div><h3>0 to 4: read the speed</h3><p>In 1805 there was no reliable wind gauge to carry at sea, and two officers could describe the same squall differently. Both knew how a frigate behaved. In light winds she sets everything she has, so Francis Beaufort graded the wind by how fast she moved.</p></div>
+    <div><h3>5 to 9: read the canvas</h3><p>Past force 4 the wind can break things. Beaufort asked what a frigate could just carry while chasing an enemy close to the wind. The highest sails come in first, because they pull on the longest lever and the thinnest spars. After that the topsails shrink, one reef at a time.</p></div>
+    <div><h3>10 to 12: read the survival rig</h3><p>At force 10 she can bear two small sails. At force 11 she has only storm staysails, which are low triangles of heavy cloth that hold her steady. At force 12 no canvas survives, and she rides under bare poles.</p></div>
+  </div>
+  <h2>All thirteen grades</h2>
+  <table><thead><tr><th>Force</th><th>Wind</th><th class="hs">What the frigate carries</th><th>Canvas set</th><th class="hs">Knots</th><th>Waves</th></tr></thead><tbody id="rows"></tbody></table>
+  <div class="notes">
+    <p>The quoted wording is the Admiralty's table as <a href="https://lifeboatmagazinearchive.rnli.org/volume/01/04/on-the-force-of-the-wind?page=94">The Life-boat journal</a> printed it in the 1850s. Wind speeds and wave heights are the modern <a href="https://weather.metoffice.gov.uk/guides/coast-and-sea/beaufort-scale">Met Office</a> figures.</p>
+    <p>The table often ends in "&amp;c." and leaves the small sails to the captain. The moments when the jibs and the spanker come in are an interpretation of usual practice.</p>
+    <p>Wave heights are drawn to the same scale as the ship. They assume the wind has blown long enough, over enough open water, to raise the full sea. A real sea lags behind the wind.</p>
+    <p>Canvas percentages are measured from this drawing, so treat them as a guide to the pattern and not as naval records.</p>
+  </div>
+</div></section>
+
+<script>
+{
+'use strict';
+/* ---------- The scale ---------- */
+const N=['Calm','Light air','Light breeze','Gentle breeze','Moderate breeze','Fresh breeze','Strong breeze','Moderate gale','Fresh gale','Strong gale','Whole gale','Storm','Hurricane'];
+const KN=['Under 1','1 to 3','4 to 6','7 to 10','11 to 16','17 to 21','22 to 27','28 to 33','34 to 40','41 to 47','48 to 55','56 to 63','64 or more'];
+const SEA=[0,.1,.2,.6,1,2,3,4,5.5,7,9,11.5,14];
+const smooth='With which a ship, with all sail set, and clean full, would go in smooth water ',chase='In which a ship could just carry in chase, full and by: ';
+const Q=['Calm.','Just sufficient to give steerage way.',smooth+'1 to 2 knots.',smooth+'3 to 4 knots.',smooth+'5 to 6 knots.',chase+'royals, &c.',chase+'single reefs and top-gallant sails.',chase+'double reefs and jib, &c.',chase+'triple reefs, &c.',chase+'close reefs and courses.','In which she could just bear close-reefed main topsail and reefed foresail.','Under storm staysails.','Under bare poles.'];
+const WHY=['No wind at all. The sails hang straight down and the ship ignores her rudder.',
+'There is just enough wind for the rudder to bite.',
+'Every sail is set and none is at risk, so the wind is read from her speed.',
+'Same sails, more speed. The canvas is full and quiet.',
+'This is the best sailing she gets with everything set.',
+'This is the turning point. She can just carry her royals, and the next step costs her sails.',
+'The royals go first. They are small, but they pull at the very top of the mast.',
+'Topsails and courses now do the work. The upper masts carry nothing.',
+'Three reefs leave a little over half of each topsail.',
+'Close-reefed is the smallest a topsail can get and still be set.',
+'Two sails are left, one on the main mast and one on the fore. She is only holding her own.',
+'The storm staysails give little drive. They keep her steady and her bow near the wind.',
+'Nothing can be shown to this wind. The bare masts and ropes catch enough of it to heel her over.'];
+const CARRY=['All sail, hanging limp','All sail, just steering','All sail, 1 to 2 knots','All sail, 3 to 4 knots','All sail, 5 to 6 knots','Royals, at their limit','Single-reefed topsails, topgallants','Double-reefed topsails, jib','Triple-reefed topsails, courses','Close-reefed topsails, courses','Close-reefed main topsail, reefed foresail','Storm staysails only','No sail at all'];
+
+const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, sst=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
+const S=(set,reef=0)=>({set:+set,reef});
+/* Which sails are carried at each force */
+function plan(f){const r=clamp(f-5,0,4);return{
+  fr:S(f<=5),mr:S(f<=5),zr:S(f<=5), fg:S(f<=6),mg:S(f<=6),zg:S(f<=6),
+  ft:S(f<=9,r),mt:S(f<=10,r),zt:S(f<=9,r), fc:S(f<=10,f>=10?2:0),mc:S(f<=9),
+  sp:S(f<=8,f>=8?1:0), fj:S(f<=5),jb:S(f<=7),fs:S(f<=9), s1:S(f===11),s2:S(f===11),s3:S(f===11)}}
+const NAME={fr:'Fore royal',mr:'Main royal',zr:'Mizzen royal',fg:'Fore topgallant sail',mg:'Main topgallant sail',zg:'Mizzen topgallant sail',ft:'Fore topsail',mt:'Main topsail',zt:'Mizzen topsail',fc:'Foresail (fore course)',mc:'Mainsail (main course)',sp:'Spanker',fj:'Flying jib',jb:'Jib',fs:'Fore topmast staysail',s1:'Fore storm staysail',s2:'Main storm staysail',s3:'Mizzen storm staysail'};
+/* Orders for each step up. act, label side, sails, [text up, text down], [label up, label down] */
+const T3=['ft','mt','zt'];
+const STEPS={
+6:[['furl','R',['fr','mr','zr'],['Furl the royals on all three masts.','Set the royals again.'],['Furl royals','Set royals']],
+   ['reef','R',T3,['Take the first reef in the topsails.','Shake the last reef out of the topsails.'],['Topsails: 1st reef','Topsails: no reef']],
+   ['furl','R',['fj'],['Take in the flying jib.','Set the flying jib.'],['Furl flying jib','Set flying jib']]],
+7:[['furl','R',['fg','mg','zg'],['Furl the topgallant sails.','Set the topgallant sails over single-reefed topsails.'],['Furl topgallants','Set topgallants']],
+   ['reef','R',T3,['Take a second reef in the topsails.','Shake out the second reef.'],['Topsails: 2nd reef','Topsails: 1 reef']]],
+8:[['reef','R',T3,['Take a third reef in the topsails.','Shake out the third reef.'],['Topsails: 3rd reef','Topsails: 2 reefs']],
+   ['furl','R',['jb'],['Take in the jib. The smaller fore topmast staysail stays up.','Set the jib.'],['Furl jib','Set jib']],
+   ['reef','L',['sp'],['Reef the spanker.','Shake the reef out of the spanker.'],['Reef spanker','Full spanker']]],
+9:[['reef','R',T3,['Take the fourth and last reef. The topsails are now close-reefed.','Shake out the fourth reef.'],['Topsails: 4th reef','Topsails: 3 reefs']],
+   ['furl','L',['sp'],['Furl the spanker.','Set the spanker with a reef in it.'],['Furl spanker','Set spanker']]],
+10:[['furl','R',['ft','zt'],['Furl the fore and mizzen topsails. Keep the main topsail, close-reefed.','Set the fore and mizzen topsails, close-reefed.'],['Furl two topsails','Set two topsails']],
+   ['furl','R',['fs'],['Take in the fore topmast staysail.','Set the fore topmast staysail.'],['Furl staysail','Set staysail']],
+   ['reef','R',['fc'],['Reef the foresail.','Shake the reefs out of the foresail.'],['Reef foresail','Full foresail']],
+   ['furl','L',['mc'],['Furl the mainsail.','Set the mainsail.'],['Furl mainsail','Set mainsail']]],
+11:[['furl','L',['mt'],['Furl the main topsail.','Set the main topsail, close-reefed.'],['Furl main topsail','Set main topsail']],
+   ['furl','R',['fc'],['Furl the foresail.','Set the foresail, reefed.'],['Furl foresail','Set foresail']],
+   ['set','R',['s1','s2','s3'],['Set three small storm staysails, low down between the masts.','Haul down the storm staysails.'],['Set storm staysails','Haul down staysails']]],
+12:[['furl','R',['s1','s2','s3'],['Haul down the storm staysails. She rides under bare poles.','Set the three storm staysails.'],['Haul down staysails','Set storm staysails']]]};
+const QUIET={1:['Nothing to take in. She starts to move.','Nothing to change. She stops, and the rudder no longer answers.'],2:['Nothing to take in. All sail stays set.','Nothing to change. She slows until she only just steers.'],3:['Nothing to take in. All sail stays set.','Nothing to change. All sail stays set.'],4:['Nothing to take in. All sail stays set, and she makes 5 to 6 knots.','Nothing to change. All sail stays set.'],5:['Nothing comes in yet, but the royals are at their limit.','Nothing to change. The strain comes off the royals.']};
+const COL={furl:'#ff6a4a',reef:'#ffc548',set:'#5fd6b4'};
+const act=(a,dir)=>a==='reef'?'reef':dir>0?a:a==='furl'?'set':'furl';
+
+/* ---------- State ---------- */
+const $=id=>document.getElementById(id), cv=$('sea'), g=cv.getContext('2d'), rng=$('force');
+const calmMotion=matchMedia('(prefers-reduced-motion: reduce)');
+let hash=parseInt(location.hash.slice(1),10);
+let F=hash>=0&&hash<=12?hash:4, dir=1, w=F, seaW=F, st=plan(F), t=0, W=0,H=0,D=1, changed=-9, hits=[];
+
+/* ---------- Colour ---------- */
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)), mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k), css=(c,a=1)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+const KEY=[0,3,5,7,9,12], RAMP={
+ top:['#8cc7e6','#6fb8e2','#7fb0cc','#5b717e','#35434d','#141c21'],
+ mid:['#bfe2ee','#a5d5ec','#a6c8d8','#8496a0','#56666d','#28353a'],
+ hor:['#fbeed6','#eef5ee','#d6e3e4','#b4bfc0','#87938f','#4b5855'],
+ sea:['#3b93a8','#1f7f9c','#1b6683','#2c5a69','#28454c','#182a2e'],
+ crest:['#a6dede','#66c2cc','#63adbb','#82a5a9','#7f9896','#5d7371'],
+ sailL:['#fffaf0','#fffaf0','#faf4e6','#e6e0d2','#c6c2b6','#a3a39b'],
+ sailS:['#cbb98f','#c7b48a','#b3a585','#8f887a','#6b6962','#4d504e']};
+for(const k in RAMP)RAMP[k]=RAMP[k].map(hex);
+let C={};
+const ramp=(r,v)=>{let i=0;while(i<KEY.length-2&&v>KEY[i+1])i++;return mix(r[i],r[i+1],clamp((v-KEY[i])/(KEY[i+1]-KEY[i]),0,1))};
+
+/* ---------- Ship geometry, in feet. x forward, y up, z towards the viewer (lee side) ---------- */
+const cY=Math.cos(.2),sY=Math.sin(.2),sE=.11,cE=.994, CB=Math.cos(.63),SB=Math.sin(.63);
+const M={f:{x:50,k:0,s:.9},m:{x:-8,k:-.02,s:1},z:{x:-52,k:-.045,s:.74}};
+let X0=0,Y0=0,SC=2,cp=1,sp=0,ch=1,sh=0,flip=1;
+const P=(x,y,z)=>{const a=y*ch-z*sh,b=y*sh+z*ch,X=x*cY-b*sY,Y=a*cE-b*sE*Math.max(-1.1,1-a/62);return[X0+SC*(X*cp-Y*sp),Y0-flip*SC*(X*sp+Y*cp)]};
+const hh=(m,y)=>22+(y-22)*m.s, mx=(m,y)=>m.x+m.k*(y-20);
+
+/* Turn a sail plan into yard heights and corners */
+function layout(p){
+  const o={};
+  for(const[k,m]of Object.entries(M)){
+    const q=m.s,add=(id,yH,yF,h,f,set,ex)=>o[id]={m,yH:hh(m,yH),yF:hh(m,lerp(yH-2,yF,set)),h:h*q,f:lerp(h*.55,f,set)*q,set,...ex};
+    const c=p[k+'c'],T=p[k+'t'],G=p[k+'g'],R=p[k+'r'];
+    if(c)add(k+'c',62,29+c.reef*6,42,39,c.set,{reef:c.reef,rs:.17,bands:2,wt:1.7});
+    else o.xj={m,yH:hh(m,62),h:36*q,bare:1,wt:1.5};
+    const ty=lerp(72,64.5+39.5*(1-.14*T.reef),T.set); add(k+'t',ty,64.5,29,39,T.set,{reef:T.reef,rs:.14,bands:4,wt:1.25});
+    const gy=lerp(111,ty+28,G.set); add(k+'g',gy,ty+1.5,20,27,G.set,{reef:0,rs:0,bands:0,wt:.95});
+    const ry=lerp(137,gy+17,R.set); add(k+'r',ry,gy+1.2,13,18,R.set,{reef:0,rs:0,bands:0,wt:.75});
+  }
+  const tri=(id,A,B,a,b,Cl,zc)=>{const s=p[id].set,tk=[lerp(A[0],B[0],a),lerp(A[1],B[1],a),0],hd=[lerp(A[0],B[0],b),lerp(A[1],B[1],b),0];
+    o[id]={tri:1,set:s,A:tk,B:tk.map((v,i)=>lerp(v,hd[i],s)),C:[Cl[0],Cl[1],zc].map((v,i)=>lerp(tk[i]-(i?0:5),v,s)),storm:id[0]==='s'}};
+  tri('fs',[104,39],[50,103],.05,.8,[63,33],9);tri('jb',[121,47.5],[50,109],.04,.84,[73,38],10);tri('fj',[134,53],[50,136],.03,.74,[90,47],9);
+  tri('s1',[92,33],[50,62],.06,.86,[60,29],6);tri('s2',[42,29],[-8,67],.05,.8,[2,29],7);tri('s3',[-14,31],[-52,60],.05,.84,[-45,29],6);
+  const s=p.sp,dn=s.reef*8; o.sp={gaff:1,set:s.set,reef:s.reef,dn,a:[-54,28,0],b:[-54,54-dn,0],c:[lerp(-58,-86,s.set),lerp(50,73-dn,s.set),lerp(1,7,s.set)],d:[lerp(-56,-97,s.set),30,lerp(1,13,s.set)]};
+  return o}
+const polyArea=p=>Math.abs(p.reduce((s,a,i)=>{const b=p[(i+1)%p.length];return s+a[0]*b[1]-b[0]*a[1]},0))/2;
+const canvasArea=f=>Object.values(layout(plan(f))).reduce((s,L)=>s+(!L.set||L.bare?0:L.tri?polyArea([L.A,L.B,L.C]):L.gaff?polyArea([L.a,L.b,L.c,L.d]):(L.yH-L.yF)*(L.h+L.f)),0);
+const PCT=N.map((_,f)=>Math.round(100*canvasArea(f)/canvasArea(0)));
+
+/* ---------- Drawing helpers ---------- */
+let c=g;
+const path=(pts,close)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(close)c.closePath()};
+const fill=(pts,f)=>{path(pts,1);c.fillStyle=f;c.fill()};
+const line=(pts,col,ft,min=.5)=>{path(pts);c.strokeStyle=col;c.lineWidth=Math.max(min,ft*SC);c.stroke()};
+const lin=(a,b,stops)=>{const G=c.createLinearGradient(a[0],a[1],b[0],b[1]);stops.forEach(([o,v])=>G.addColorStop(o,v));return G};
+const seq=(a,b,n,fn)=>Array.from({length:n+1},(_,i)=>fn(a+(b-a)*i/n));
+const dim=(h,k=1)=>css(mix(hex(h),C.shadow,k*C.gloom));
+
+/* A point on a square sail. u: -1 windward edge, 1 lee edge. v: 0 head, 1 foot */
+function surf(L,u,v){
+  const wd=(L.h+(L.f-L.h)*v)*(1-.03*Math.sin(Math.PI*v)),y=L.yH+(L.yF-L.yH)*v+(L.yH-L.yF)*.1*(1-u*u)*v*v*v;
+  const pr=v<.55?Math.sin(v/.55*1.571):1-.3*((v-.55)/.45)**2,a=u*wd;
+  let d=C.belly*L.f*(1-u*u)*pr*Math.min(1,L.set+.3);
+  d+=C.flap*v*Math.sin(u*3.2+v*4-t*C.flapS+L.m.x);
+  return P(mx(L.m,y)-a*CB+d*SB,y,a*SB+d*CB+1)}
+const outline=L=>[...seq(-1,1,2,u=>surf(L,u,0)),...seq(0,1,6,v=>surf(L,1,v)),...seq(1,-1,12,u=>surf(L,u,1)),...seq(1,0,6,v=>surf(L,-1,v))];
+function shade(pts,a,b,h,f){
+  fill(pts,lin(a,b,[[0,css(mix(C.sailL,C.sailS,.25))],[.35,css(C.sailL)],[.65,css(mix(C.sailL,C.sailS,.3))],[1,css(C.sailS)]]));
+  fill(pts,lin(h,f,[[0,css(C.sailS,.6)],[.25,css(C.sailS,0)],[.72,css(C.sailS,0)],[1,css(C.sailS,.4)]]));
+  path(pts,1);c.strokeStyle=css(mix(C.sailS,[30,28,26],.45),.75);c.lineWidth=Math.max(.6,.28*SC);c.stroke()}
+function yard(L){
+  const e=u=>P(mx(L.m,L.yH)-u*(L.h+2.5)*CB,L.yH+.3,u*(L.h+2.5)*SB+.4);
+  line([e(-1),e(1)],dim('#1d1f20'),L.wt*.7);line([e(-.6),e(.6)],dim('#1d1f20'),L.wt);
+  if(L.bare)return;
+  const roll=(1-L.set)*2.6*L.m.s*(L.wt/1.3)+L.reef*.34*L.set;
+  if(roll>.15){const B=u=>P(mx(L.m,L.yH)-u*L.h*CB,L.yH+.4-roll*.25*(1+.3*Math.sin(u*9)),u*L.h*SB+1.2);
+    c.lineCap='round';line(seq(-.95,.95,14,B),css(mix(C.sailS,[40,38,34],.4)),roll+.5);line(seq(-.95,.95,14,B),css(mix(C.sailL,C.sailS,.35)),roll);c.lineCap='butt';
+    for(let u=-.88;u<.9;u+=.22){const q=B(u),r=roll*SC*.5;line([[q[0]-1,q[1]-r],[q[0]+1,q[1]+r]],dim('#4a4238'),.2,.6)}}}
+function crew(L,n){ // topmen lay out along the yard while the sail is being worked
+  for(let i=0;i<n;i++){const u=-.86+1.72*i/(n-1)+.02*Math.sin(t*5+i*2);if(Math.abs(u)<.09)continue;
+    const b=[mx(L.m,L.yH)-u*L.h*CB,L.yH,u*L.h*SB+1.4],j=.5*Math.sin(t*7+i*1.9);
+    line([P(b[0],b[1]-2.2,b[2]),P(b[0]+.3,b[1]+2.4+j*.4,b[2])],dim(i%3?'#23364f':'#7a2f26'),1.7,1.4);
+    const q=P(b[0]+.4,b[1]+3.8+j*.4,b[2]);c.beginPath();c.arc(q[0],q[1],Math.max(1,.85*SC),0,7);c.fillStyle=dim('#c99a74');c.fill()}}
+function square(id,L){
+  yard(L);
+  if(L.set>.04){
+    const o=outline(L);shade(o,surf(L,-1,.5),surf(L,1,.5),surf(L,0,0),surf(L,0,1));
+    const seam=css(mix(C.sailS,[60,52,40],.4),.34),n=L.h>18?6:4;
+    for(let i=1;i<n*2;i++)line(seq(0,1,6,v=>surf(L,-1+i/n,v)),seam,.12,.5);
+    for(let i=L.reef+.02;Math.ceil(i)<=L.bands;i++){const k=Math.ceil(i),v=(k-L.reef)*L.rs/(1-L.reef*L.rs);if(v<.03||v>.95)continue;
+      line(seq(-1,1,10,u=>surf(L,u,v)),css(mix(C.sailS,[70,60,45],.5),.65),.3,.7);
+      c.beginPath();for(let u=-.94;u<=.95;u+=.145){const a=surf(L,u,v),b=surf(L,u,Math.min(1,v+.05));c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}c.lineWidth=Math.max(.5,.2*SC);c.stroke()}
+    hit(id,o);yard({...L,set:1})}
+  else hit(id,[P(mx(L.m,L.yH)-L.h*CB,L.yH-3,L.h*SB),P(mx(L.m,L.yH)-L.h*CB,L.yH+3,L.h*SB),P(mx(L.m,L.yH)+L.h*CB,L.yH+3,-L.h*SB),P(mx(L.m,L.yH)+L.h*CB,L.yH-3,-L.h*SB)]);
+  const q=plan(F)[id];if(Math.abs(q.set-st[id].set)>.02||(q.set&&Math.abs(q.reef-st[id].reef)>.04))crew(L,L.h>30?11:L.h>20?8:L.h>13?6:4)}
+const bez=(a,k,b,n=8)=>seq(0,1,n,s=>{const r=1-s;return P(...[0,1,2].map(i=>r*r*a[i]+2*r*s*k[i]+s*s*b[i]))});
+function triPts(L){const{A,B,C:K}=L,f=C.flap*Math.sin(t*C.flapS+A[0])*.8,m=(a,b,dx,dy,dz)=>[(a[0]+b[0])/2+dx,(a[1]+b[1])/2+dy,(a[2]+b[2])/2+dz];
+  return[...bez(A,m(A,B,-1,-1,0),B),...bez(B,m(B,K,2.2+f,0,6),K),...bez(K,m(K,A,0,-3.2+f*.5,7),A)]}
+function tri(id,L){
+  if(L.set<.04){if(L.storm)return;const a=L.A,q=[P(a[0],a[1]+1,1),P(a[0]-7,a[1]-1.7,1),P(a[0]-15,a[1]-5,1)];c.lineCap='round';line(q,css(mix(C.sailL,C.sailS,.45)),2.3);c.lineCap='butt';hit(id,[P(a[0]+2,a[1]+4,0),P(a[0]-16,a[1]-3,0),P(a[0]-16,a[1]-8,0),P(a[0]+2,a[1]-3,0)]);return}
+  const p=triPts(L),A=P(...L.A),B=P(...L.B),K=P(...L.C);shade(p,A,K,B,[(A[0]+K[0])/2,(A[1]+K[1])/2]);
+  if(L.storm){path(p,1);c.fillStyle=css([120,96,60],.28);c.fill()}
+  const sm=css(mix(C.sailS,[60,52,40],.4),.34);for(let i=1;i<6;i++){const s=i/6;line([P(...L.A.map((v,j)=>lerp(v,L.B[j],s))),P(...L.A.map((v,j)=>lerp(v,L.C[j],s)+(j===2?3:0)))],sm,.12,.5)}
+  hit(id,p)}
+function gaff(L){
+  const pk=P(-91,76-L.dn,8),W1='#c99b4f';line([P(-53,54-L.dn,0),pk],dim('#1d1f20'),1.1);line([P(-53,27,0),P(-102,30.5,14)],dim('#1d1f20'),1.3);
+  const p=[...bez(L.a,[-54,41,2],L.b,3),...bez(L.b,[(L.b[0]+L.c[0])/2,(L.b[1]+L.c[1])/2,5],L.c,4),...bez(L.c,[(L.c[0]+L.d[0])/2+3,(L.c[1]+L.d[1])/2,18],L.d,7),...bez(L.d,[(L.d[0]+L.a[0])/2,27.6,15],L.a,6)];
+  shade(p,P(-54,45,0),P(-92,45,10),P(-70,64,4),P(-74,28,8));
+  if(L.set>.3)for(let i=1;i<7;i++){const s=i/7;line([P(lerp(L.b[0],L.c[0],s),lerp(L.b[1],L.c[1],s),lerp(0,7,s)),P(lerp(L.a[0],L.d[0],s),29,lerp(0,13,s))],css(mix(C.sailS,[60,52,40],.4),.34),.12,.5)}
+  hit('sp',p);return pk}
+const hit=(id,p)=>{if(flip>0)hits.push([id,p])};
+
+/* Hull sections: [height, stern x, bow x, width at stern, shape of bow] */
+const LV=[[-17,-66,62,.05,1.5],[0,-69,70,.35,1.6],[6,-73,73,.55,2],[9.5,-76,74.5,.62,2.2],[16.2,-78,76,.68,2.4],[23,-81,77.5,.7,2.6]];
+const sheer=q=>q<.5?4*(1-2*q)**2:3*(2*q-1)**2;
+const hb=(q,l)=>19.5*(q<.25?lerp(LV[l][3],1,Math.sin(q/.25*1.571)):q<.62?1:Math.pow(Math.max(0,1-((q-.62)/.38)**LV[l][4]),.6))*(l?1:.12);
+const HP=(q,l,side=1)=>{const L=LV[l];return P(lerp(L[1],L[2],q),L[0]+(l?sheer(q)*clamp(L[0]/16,0,1):0),side*hb(q,l))};
+const Hv=(q,a,b,k)=>{const A=HP(q,a),B=HP(q,b);return[lerp(A[0],B[0],k),lerp(A[1],B[1],k)]};
+const strip=(a,b,s=1)=>[...seq(0,1,26,q=>HP(q,a,s)),...seq(1,0,26,q=>HP(q,b,s))];
+function deck(){
+  fill([...seq(0,1,20,q=>HP(q,5,-1)),...seq(1,0,20,q=>{const L=LV[5];return P(lerp(L[1],L[2],q),17+sheer(q),-hb(q,5)*.97)})],dim('#8d3b2a'));
+  fill([...seq(0,1,20,q=>{const L=LV[5];return P(lerp(L[1],L[2],q),17+sheer(q),-hb(q,5)*.97)}),...seq(1,0,20,q=>HP(q,5,1))],dim('#b99a6c'));
+  for(const[x,l]of[[22,17],[6,12]])fill([P(x-l/2,21,-5),P(x+l/2,21,-4),P(x+l/2-2,24.5,3),P(x-l/2,24.5,4)],dim('#6f5a3c'));
+  line(seq(0,1,20,q=>HP(q,5,-1)),dim('#cfc7b2'),1.1)}
+function hull(){
+  const st1=HP(0,3),bw=HP(1,3),sd=(a,b)=>lin(st1,bw,[[0,dim(a)],[.55,dim(b)],[1,dim(a)]]);
+  // beakhead, figurehead
+  fill([P(74,20,1),P(82,20.5,0),P(89,25,0),P(91.5,23,0),P(88,17,0),P(80,8,0),P(72,1,0),P(69,-6,0),P(68,10,3)],dim('#1a1e20'));
+  line([P(73,17,3),P(82,17.5,1),P(89,22,0)],dim('#dba43c'),.7);line([P(72,13,3),P(81,13.5,1),P(88,19,0)],dim('#dba43c'),.6);
+  c.lineCap='round';line([P(90,20.5,0),P(92,25,0),P(91.5,28.5,0)],dim('#e9d9a8'),2);c.lineCap='butt';
+  fill(strip(0,1),dim('#8c5b41'));fill(strip(1,3),sd('#0d1012','#22282b'));fill(strip(3,4),sd('#a87722','#e2ad45'));fill(strip(4,5),sd('#101315','#262c2f'));
+  line(seq(0,1,24,q=>HP(q,2)),dim('#3a4246'),.35);line(seq(0,1,24,q=>Hv(q,4,5,.42)),dim('#dba43c'),.45);
+  line(seq(.02,.97,24,q=>HP(q,5)),dim('#e8e2d0'),1.3); // hammock nettings
+  for(let i=0;i<14;i++){const q=.135+i*.0535,d=.0115;fill([Hv(q-d,3,4,.16),Hv(q+d,3,4,.16),Hv(q+d,3,4,.86),Hv(q-d,3,4,.86)],dim('#14181a'))}
+  for(let i=0;i<9;i++){const q=.12+(i>4?.42:0)+i*.055,d=.009;fill([Hv(q-d,4,5,.5),Hv(q+d,4,5,.5),Hv(q+d,4,5,.86),Hv(q-d,4,5,.86)],dim('#0a0d0f'))}
+  // quarter gallery with its lit windows
+  fill([Hv(.0,3,4,-.2),Hv(.085,3,4,0),Hv(.09,4,5,.55),Hv(.0,4,5,.7)],dim('#c08f35'));
+  for(let i=0;i<3;i++){const q=.012+i*.025;fill([Hv(q,3,4,.35),Hv(q+.017,3,4,.35),Hv(q+.017,4,5,.2),Hv(q,4,5,.2)],css(mix(hex('#dbe9ea'),hex('#ffc65c'),C.gloom*1.4>1?1:C.gloom*1.4)))}
+}
+const SHR='#1c1f20';
+function mast(k){
+  const m=M[k],y=v=>hh(m,v),a=(v,z=0)=>P(mx(m,y(v)),y(v),z),rope=(p,q,w=.2)=>line([p,q],css(hex(SHR),.62),w,.5);
+  const shr=z=>{const bot=i=>P(m.x-1-i*2.6*m.s,19,z*20),top=i=>P(mx(m,y(66))-i*.5,y(66),z*4);
+    for(let i=0;i<6;i++)rope(bot(i),top(i),.22);
+    for(let r=1;r<15;r++){const s=r/15,A=bot(0),B=top(0),E=bot(5),G=top(5);rope([lerp(A[0],B[0],s),lerp(A[1],B[1],s)],[lerp(E[0],G[0],s),lerp(E[1],G[1],s)],.12)}
+    rope(P(m.x-17*m.s,19,z*19),a(112));rope(P(m.x-19*m.s,19,z*19),a(148));
+    for(let i=0;i<3;i++)rope(P(mx(m,y(67))-i*2-.5,y(67),z*7*m.s),a(112),.16)};
+  shr(-1);
+  const sp1=(v0,v1,w0,w1,col)=>{const A=a(v0),B=a(v1),r=SC*m.s;fill([[A[0]-w0*r,A[1]],[A[0]+w0*r,A[1]],[B[0]+w1*r,B[1]],[B[0]-w1*r,B[1]]],lin([A[0]-w0*r,0],[A[0]+w0*r,0],[[0,dim('#6b4c22')],[.7,dim(col)],[1,dim(col)]]))};
+  sp1(110,166,.65,.25,'#c9a263');sp1(66,114,1.05,.65,'#c9a263');sp1(14,76,1.6,1.25,'#d9ae62');
+  fill([a(65,-7),P(mx(m,y(65))+4,y(65),0),a(65,7),P(mx(m,y(65))-6,y(65),0)],dim('#1d1f20'));line([P(mx(m,y(65))-6*m.s,y(65.5),3),P(mx(m,y(65))+4.5*m.s,y(65.5),3)],dim('#15181a'),1.3);
+  line([P(mx(m,y(112))-2.5,y(112),0),P(mx(m,y(112))+2.5,y(112),0)],dim('#15181a'),.7);
+  shr(1)}
+const stay=(p,q)=>line([P(...p),P(...q)],css(hex(SHR),.6),.2,.5);
+function flag(o,len,ht,pen){
+  const a=lerp(1.12,.08,sst(.4,4,w)),am=.5+w*.12,sp=2+w*1.1,dx=-Math.cos(a),dy=Math.sin(a);
+  const f=(u,v)=>{const q=Math.sin(u*(pen?9:6)-t*sp)*u*am*SC;return[o[0]+SC*(dx*u*len)-dy*q*.2,o[1]+flip*(SC*(dy*u*len+v*ht*(pen?1-u*.8:1))+q)]};
+  const quad=(u0,u1,v0,v1,col)=>fill([...seq(u0,u1,8,u=>f(u,v0)),...seq(u1,u0,8,u=>f(u,v1))],dim(col,.7));
+  if(pen)return quad(0,1,0,1,'#c8321e');
+  quad(0,1,0,1,'#f6f3ea');quad(0,1,.42,.58,'#c8321e');quad(.45,.55,0,1,'#c8321e');quad(0,.45,0,.42,'#22407c');quad(0,.45,.15,.27,'#f6f3ea');quad(.18,.27,0,.42,'#f6f3ea');quad(0,.45,.18,.24,'#c8321e');quad(.2,.25,0,.42,'#c8321e')}
+function ship(){
+  const L=layout(st);
+  deck();
+  mast('z');const pk=gaff(L.sp);yard(L.xj);['zt','zg','zr'].forEach(i=>square(i,L[i]));
+  stay([-52,58,0],[-10,28,0]);stay([-54,88,0],[-8,64,0]);stay([-56,115,0],[-9,108,0]);tri('s3',L.s3);
+  mast('m');['mc','mt','mg','mr'].forEach(i=>square(i,L[i]));
+  stay([-8,66,0],[44,27,0]);stay([-9,112,0],[50,62,0]);stay([-10,148,0],[50,103,0]);tri('s2',L.s2);
+  // bowsprit and jib boom
+  c.lineCap='round';line([P(66,20,0),P(104,39,0)],dim('#2a2118'),2.5);line([P(97,35.8,0),P(136,54,0)],dim('#c9a263'),1.2);line([P(104,38,0),P(105,25,0)],dim('#1d1f20'),.8);c.lineCap='butt';
+  stay([105,25,0],[135,53,0]);stay([105,25,0],[76,8,0]);
+  mast('f');stay([50,62,0],[92,33,0]);stay([50,103,0],[104,39,0]);stay([50,109,0],[121,47.5,0]);stay([50,136,0],[134,53,0]);
+  ['fc','ft','fg','fr'].forEach(i=>square(i,L[i]));tri('s1',L.s1);tri('fs',L.fs);tri('jb',L.jb);tri('fj',L.fj);
+  hull();
+  flag(pk,24,13,0);flag(P(mx(M.m,166),167,0),44,2.2,1)}
+
+/* ---------- Sea ---------- */
+const LAM=[24,48,95,170,290,460],K=LAM.map(l=>6.283/l),OM=K.map(k=>Math.sqrt(32.2*k)),PH=[0,1,2.2,.4,3.1,1.3];
+const LPK=[20,24,32,48,68,95,125,155,190,230,275,315,350],at=(a,v)=>{const i=Math.min(11,v|0);return lerp(a[i],a[i+1],v-i)};
+let AM=[],HS=0;
+function spectrum(){HS=at(SEA,seaW)*3.28;const lp=at(LPK,seaW),q=LAM.map(l=>Math.exp(-((Math.log2(l/lp))**2)/1.1)),s=q.reduce((a,b)=>a+b);AM=q.map(v=>v/s*HS/2)}
+const wave=(x,sd,lim)=>{let h=0;for(let i=0;i<6;i++){if(AM[i]<.015||K[i]>lim)continue;h+=AM[i]*(2*Math.pow((Math.sin(K[i]*x+PH[i]+sd*(1.3+i*.9))+1)/2,1.7)-.86)}return h};
+const LAY=[.07,.13,.22,.35,.55,1,1.45,2.05,2.8];
+let hy=0,wy=0;
+function layer(j){
+  const q=LAY[j],k=SC*q,b=hy+(wy-hy)*q,sd=(j-5)*2.7,step=Math.max(5,W/230),n=Math.ceil(W/step)+1,lim=1.6*k/step,ys=new Array(n+1),xs=new Array(n+1);
+  for(let i=0;i<=n;i++){const x=(i*step-X0)/k;xs[i]=x;ys[i]=wave(x,sd,lim)}
+  let low;const haze=Math.pow(1-Math.min(1,q),1.6)*.8,top=mix(mix(C.sea,C.crest,.36),C.hor,haze);low=mix(mix(C.sea,[5,20,28],.28+.1*Math.min(q,2)),C.hor,haze*.75);const flat=.8*(1-sst(0,2.2,seaW));low=mix(low,top,flat);
+  const Y=i=>b-k*ys[i],A=HS*k*.5;
+  g.beginPath();g.moveTo(0,H);for(let i=0;i<=n;i++)g.lineTo(i*step,Y(i));g.lineTo(W+step,H);g.closePath();
+  const G=g.createLinearGradient(0,b-A,0,b+A*.8+34*q+16);G.addColorStop(0,css(top));G.addColorStop(1,css(low));g.fillStyle=G;g.fill();
+  // glints on a quiet sea
+  g.beginPath();for(let i=0;i<=n;i++)i?g.lineTo(i*step,Y(i)):g.moveTo(0,Y(i));g.strokeStyle=css(mix(C.crest,C.hor,.35),.5*sst(.2,2,seaW));g.lineWidth=Math.max(.7,q*1.3);g.stroke();
+  // whitecaps, on the crest and trailing up the windward side
+  const fo=sst(2.6,11,seaW);
+  if(fo>0){const th=lerp(.78,.02,fo),R=[],fr=Math.min(.11,.24*k/step),vp=Math.sqrt(5.12*at(LPK,seaW));
+    for(let i=0;i<=n;i++){const s=ys[Math.max(0,i-1)]/(HS/2),x=xs[i],m=(x+t*vp)*fr,r=.62+.3*Math.sin(m+j)+.2*Math.sin(m*2.3+j*2)+.12*Math.sin(m*4.1);
+      R.push(Math.max(0,sst(th,th+.75,s)*r)*(1.6+HS*.2)*k)}
+    g.beginPath();for(let i=0;i<=n;i++)i?g.lineTo(i*step,Y(i)-R[i]*.12):g.moveTo(0,Y(i));for(let i=n;i>=0;i--)g.lineTo(i*step,Y(i)+R[i]);g.closePath();
+    g.fillStyle=css(mix([255,255,255],C.hor,.12+haze*.6),.9);g.fill()}
+  // long streaks of foam blown down the face of the seas
+  const sr=sst(6.5,11,seaW);
+  if(sr>0&&q>.3){g.strokeStyle=css(mix([255,255,255],C.hor,.35),.34*sr);g.lineWidth=Math.max(.8,1.1*Math.sqrt(q));g.beginPath();
+    for(let m=0;m<10;m++){const len=(26+m%4*14)*k/2,x0=((m*397+j*151-t*(26+m*3)*k)%(W+len*2)+W+len*2)%(W+len*2)-len,off=(5+(m*7.3%23))*k;
+      for(let e=0;e<=8;e++){const X=x0+len*e/8,i=clamp(X/step,0,n)|0,yy=Y(i)+off+Math.sin(e*.9+m)*k*.7;e?g.lineTo(X,yy):g.moveTo(X,yy)}}g.stroke()}
+}
+const waterAt=x=>wave(x,0,9);
+
+/* ---------- Sky ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+function puff(storm){
+  const e=document.createElement('canvas');e.width=520;e.height=240;const k=e.getContext('2d'),n=storm?60:54,B=[];
+  for(let i=0;i<n;i++){const u=rnd()*2-1,r=(storm?34:26)+rnd()*(storm?46:44)*(1-Math.abs(u)*.75);B.push([260+u*(storm?185:165),(storm?120:158)-r*.55*(1-Math.abs(u)*.5)*rnd()*1.5,r])}
+  B.sort((a,b)=>a[1]-b[1]);
+  for(const[x,y,r]of B){const G=k.createRadialGradient(x,y,0,x,y,r),v=clamp((y-(storm?40:75))/(storm?130:120),0,1),q=storm?mix([122,134,139],[52,62,68],v):mix([255,255,255],[214,227,236],v),e1=storm?.45:.7,e2=storm?.75:.88;
+    G.addColorStop(0,css(q,.9));G.addColorStop(e1,css(q,storm?.66:.8));G.addColorStop(e2,css(q,storm?.22:.3));G.addColorStop(1,css(q,0));k.fillStyle=G;k.beginPath();k.arc(x,y,r,0,7);k.fill()}
+  return e}
+const FAIR=[0,1,2].map(()=>puff(0)),DARK=[0,1,2].map(()=>puff(1));
+const CL=Array.from({length:18},(_,i)=>({x:rnd(),y:rnd(),s:.6+rnd()*.9,k:i%3}));
+let drift=0,bolt=null,nextBolt=5;
+function sky(dt){
+  const G=g.createLinearGradient(0,0,0,hy);G.addColorStop(0,css(C.top));G.addColorStop(.55,css(C.mid));G.addColorStop(1,css(C.hor));g.fillStyle=G;g.fillRect(0,0,W,wy);
+  const sun=1-sst(3,7,w);if(sun>0){const x=W*.82,y=hy*.62,r=Math.min(W,H)*.6,R=g.createRadialGradient(x,y,0,x,y,r);R.addColorStop(0,`rgba(255,247,214,${.95*sun})`);R.addColorStop(.07,`rgba(255,240,196,${.7*sun})`);R.addColorStop(.3,`rgba(255,236,190,${.26*sun})`);R.addColorStop(1,'rgba(255,236,190,0)');g.fillStyle=R;g.fillRect(0,0,W,hy)}
+  drift+=dt*(.002+w*.0035);
+  const u=Math.max(.55,Math.min(1.5,W/900));
+  CL.forEach((q,i)=>{const dk=i>7,al=dk?sst(5.6,8.8,w):(1-sst(6,8.5,w))*(i<3?1:sst(i*.55,i*.55+1.4,w));if(al<=0)return;
+    const im=(dk?DARK:FAIR)[q.k],W1=520*u*q.s*(dk?1.7:.75),H1=240*u*q.s*(dk?1.25:.75),sp=W+W1,x=((q.x*sp-drift*W*(.5+q.s*.5))%sp+sp)%sp-W1,y=dk?-H1*.42+q.y*hy*.42:Math.min(hy*(.18+q.y*.52)-H1*.4,hy-H1*.92);
+    g.globalAlpha=al*(dk?.85:.9);g.drawImage(im,x,y,W1,H1)});
+  g.globalAlpha=1;
+  const dn=sst(8.5,12,w);if(dn>0){g.fillStyle=`rgba(12,18,21,${.34*dn})`;g.fillRect(0,0,W,hy)}
+  if(bolt){const a=bolt.a;g.fillStyle=`rgba(206,222,230,${.16*a})`;g.fillRect(0,0,W,hy+4);path0(bolt.p,`rgba(240,247,255,${.85*a})`,2);bolt.a-=dt*1.6;if(bolt.a<=0)bolt=null}
+  if(w>10.4&&dt>0){nextBolt-=dt;if(nextBolt<0){nextBolt=8+Math.random()*8;let x=W*(.08+Math.random()*.84),y=hy*.15;const p=[[x,y]];while(y<hy){x+=(Math.random()-.5)*46;y+=hy*.07;p.push([x,y])}bolt={p,a:1}}}
+  // gulls
+  const gl=1-sst(5,7,w);if(gl>0){g.strokeStyle=`rgba(40,58,70,${.75*gl})`;g.lineWidth=1.6;for(let i=0;i<5;i++){const x=W*(.1+.17*i)+Math.sin(t*.22+i*2)*W*.06,y=hy*(.36+.09*(i%3))+Math.sin(t*.5+i)*9,s=5+i%3*2,f=Math.sin(t*(3+i*.4)+i)*s*.5;g.beginPath();g.moveTo(x-s*1.5,y-f);g.quadraticCurveTo(x-s*.5,y-s*.55-f*.2,x,y);g.quadraticCurveTo(x+s*.5,y-s*.55-f*.2,x+s*1.5,y-f);g.stroke()}}
+}
+const path0=(p,col,lw)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.strokeStyle=col;g.lineWidth=lw;g.stroke()};
+
+/* ---------- Spray, rain, wind ---------- */
+let DR=[],lastBow=0,RAIN=Array.from({length:260},()=>[Math.random(),Math.random(),Math.random()]);
+function spray(dt,pose){
+  const bow=waterAt(74)-(pose.y+74*pose.p),rise=dt?(bow-lastBow)/dt:0;lastBow=bow;
+  if(dt&&w>4&&rise>3&&bow>-3){const n=Math.min(12,rise*.3*(w-3)*.32);for(let i=0;i<n&&DR.length<420;i++){const b=P(74+Math.random()*5,pose.wet,0);DR.push([b[0],Y0-SC*(waterAt(74))+4,(-10-w*3.4+Math.random()*34)*SC*.5,-(14+Math.random()*(12+w*4.2))*SC*.55,1,(.5+Math.random()*1.2)*SC*.5])}}
+  if(dt&&w>8.2)for(let i=0;i<(w-8)*1.3;i++)if(DR.length<420){const x=Math.random()*W*1.1;DR.push([x,wy-SC*waterAt((x-X0)/SC),-(30+Math.random()*44)*SC*.6,-(5+Math.random()*9)*SC*.5,.7,(.35+Math.random()*.6)*SC*.5])}
+  g.fillStyle=css(mix([255,255,255],C.hor,.1));
+  DR=DR.filter(d=>{d[0]+=d[2]*dt;d[1]+=d[3]*dt;d[3]+=32*SC*.55*dt;d[2]-=w*2.4*SC*.3*dt;d[4]-=dt*.75;if(d[4]<=0)return 0;g.globalAlpha=Math.min(.85,d[4]);g.beginPath();g.arc(d[0],d[1],d[5]*(1.5-d[4]*.5),0,7);g.fill();return 1});g.globalAlpha=1}
+function air(){
+  const wn=sst(2.5,7,w);if(wn>0){g.strokeStyle=`rgba(255,255,255,${.2*wn})`;g.lineWidth=1.3;g.beginPath();for(let i=0;i<9;i++){const L=70+w*16,sp=(120+w*62)*(1+i%3*.25),x=W+L-((t*sp+i*317)%(W+2*L)),y=hy*(.12+.095*i)+Math.sin(t*.6+i*2)*8;g.moveTo(x,y);g.bezierCurveTo(x+L*.3,y-6,x+L*.6,y+7,x+L,y)}g.stroke()}
+  const rn=sst(7,11,w);if(rn>0){const n=RAIN.length*rn|0,vx=-(420+w*70),vy=620;g.strokeStyle=`rgba(214,226,230,${.18+.2*rn})`;g.lineWidth=1;g.beginPath();for(let i=0;i<n;i++){const[r,s,q]=RAIN[i],x=((r*W*1.5+t*vx*(.8+q*.5))%(W*1.5)+W*1.5)%(W*1.5)-W*.1,y=(s*H+t*vy*(.8+q*.5))%(H+40)-20,l=.026+q*.02;g.moveTo(x,y);g.lineTo(x-vx*l,y-vy*l)}g.stroke()}
+  const ms=sst(9.5,12,w);if(ms>0){const G=g.createLinearGradient(0,hy-H*.1,0,H);G.addColorStop(0,'rgba(190,204,204,0)');G.addColorStop(.3,`rgba(190,204,204,${.24*ms})`);G.addColorStop(1,`rgba(190,204,204,${.05*ms})`);g.fillStyle=G;g.fillRect(0,hy-H*.1,W,H)}}
+
+/* Foam along the hull and in the wake */
+const SPD=[0,.6,1.5,3.5,5.5,7,7.5,7,6,5,3,1.8,1.5];
+function wash(){
+  const v=at(SPD,w);if(v<.3)return;const y=x=>Y0w-SC*waterAt(x),th=v*.5+HS*.05,up=[],dn=[];
+  for(let x=78;x>=-150;x-=4){const q=x>60?(78-x)/18:x>-78?.55+.45*Math.exp((x-60)/26):.75*(1-(-78-x)/72),r=.7+.3*Math.sin(x*.7+t*v*1.4)+.2*Math.sin(x*.31+t*v*.7),X=X0+SC*x*cY;up.push([X,y(x)-SC*th*q*r*(x>40?1.15:.45)]);dn.push([X,y(x)+SC*th*q*r*.8])}
+  c=g;fill([...up,...dn.reverse()],css(mix([255,255,255],C.hor,.1),.86))}
+let Y0w=0;
+
+/* ---------- Labels that point at the sails being worked ---------- */
+function ghosts(){
+  const to=dir>0?F:F+1,sps=STEPS[to];if(!sps)return[];
+  const from=layout(plan(F-dir)),now=layout(plan(F)),lab=[];
+  for(const[a,side,ids,,lb]of sps){
+    const k=act(a,dir),col=COL[k];let tgt=null;
+    for(const id of ids){
+      const L=(k==='furl'?from:now)[id],pts=L.tri?triPts(L):L.gaff?[...bez(L.a,L.a,L.b,2),...bez(L.b,L.b,L.c,2),...bez(L.c,L.c,L.d,2),...bez(L.d,L.d,L.a,2)]:outline(L);
+      c=g;
+      if(k==='furl'){path(pts,1);g.fillStyle=css(hex(col),.13);g.fill()}
+      if(k==='reef'&&!L.gaff){const e=u=>P(mx(L.m,L.yH)-u*L.h*CB,L.yH,u*L.h*SB+1.4);g.lineCap='round';line([e(-1),e(1)],css(hex(col),.95),1.6,3);g.lineCap='butt'}
+      else{path(pts,1);g.setLineDash([6,5]);g.strokeStyle=css(hex(col),.95);g.lineWidth=2;g.stroke();g.setLineDash([])}
+      if(!tgt||id==='fr')tgt=L.tri?P(...[0,1,2].map(i=>L.A[i]*.3+L.B[i]*.35+L.C[i]*.35)):L.gaff?P(-76,46,8):k==='reef'?P(mx(L.m,L.yH)+L.h*.6*CB,L.yH,-L.h*.6*SB):surf(L,-.45,.5)}
+    lab.push({t:lb[dir>0?0:1],col,side,p:tgt})}
+  return lab}
+function labels(lab){
+  const small=W<620,fs=small?14:16,hgt=small?25:30;g.font=`700 ${fs}px "Alegreya Sans","Gill Sans",sans-serif`;g.textBaseline='middle';
+  for(const side of'RL'){let last=-99;const base=side==='R'?X0+SC*(small?62:104):X0-SC*(small?70:104);
+    lab.filter(l=>l.side===side).sort((a,b)=>a.p[1]-b.p[1]).forEach(l=>{
+      const tw=g.measureText(l.t).width+(small?26:32),x=small?(side==='R'?W-tw-6:6):clamp(side==='R'?base:base-tw,6,W-tw-6),y=clamp(Math.max(l.p[1]-hgt*.5,last+hgt+5),small?96:20,H-hgt-6);last=y;
+      const ex=l.p[0]<x?x:l.p[0]>x+tw?x+tw:l.p[0];
+      g.strokeStyle='rgba(21,25,28,.55)';g.lineWidth=4;g.beginPath();g.moveTo(ex,y+hgt/2);g.lineTo(...l.p);g.stroke();g.strokeStyle=l.col;g.lineWidth=2;g.stroke();
+      g.beginPath();g.arc(...l.p,4.5,0,7);g.fillStyle=l.col;g.fill();g.strokeStyle='#15191c';g.lineWidth=1.5;g.stroke();
+      g.fillStyle='#15191c';g.beginPath();g.roundRect(x,y,tw,hgt,3);g.fill();g.fillStyle=l.col;g.fillRect(x+7,y+hgt/2-5,10,10);g.fillStyle='#fff';g.fillText(l.t,x+(small?21:24),y+hgt/2+1)})}}
+
+/* ---------- Frame ---------- */
+const pose={y:0,p:0,vy:0,vp:0,wet:0};let mirror=null;
+function step(dt){
+  const T=plan(F);
+  if(!dt&&calmMotion.matches){w=seaW=F;st=T}
+  else{w+=(F-w)*(1-Math.exp(-dt*1.5));seaW+=(F-seaW)*(1-Math.exp(-dt*.75));
+    for(const k in T){const s=st[k],q=T[k],m=(a,b,r)=>a<b?Math.min(b,a+r):Math.max(b,a-r);s.set=m(s.set,q.set,dt*.8);if(q.set||s.set<.05)s.reef=m(s.reef,q.reef,dt*1.1)}}
+  t+=dt;for(let i=0;i<6;i++)PH[i]+=OM[i]*dt;
+}
+function frame(dt){
+  step(dt);spectrum();
+  for(const k in RAMP)C[k]=ramp(RAMP[k],w);
+  C.gloom=lerp(0,.52,sst(4,12,w));C.shadow=mix(C.sea,[12,20,24],.5);C.belly=at([.02,.07,.13,.18,.22,.24,.24,.23,.22,.2,.19,.17,.15],w);
+  C.flap=w<2?1.1*(1-w/2):.3+sst(7,12,w)*.9;C.flapS=w<2?1.3:4+w*1.5;
+  const wide=234,zoom=lerp(1,.86,sst(6,12,w)),lim=W<620?.76:.775;hy=H*(W<620?.63:.63);wy=H*lim;
+  SC=Math.min((W-14)/wide,(wy-(W<900?84:34))/172)*zoom;X0=W/2-17*SC+(W>1100?W*.03:0);
+  // ride the waves
+  const s4=[-66,-24,24,66].map(waterAt),ty=(s4[0]+s4[1]+s4[2]+s4[3])/4*.95,tp=((s4[3]-s4[0])/132+(s4[2]-s4[1])/48)/2*.72;
+  if(dt){pose.vy+=((ty-pose.y)*14-pose.vy*5.5)*dt;pose.vp+=((tp-pose.p)*12-pose.vp*4.6)*dt;pose.y+=pose.vy*dt;pose.p+=pose.vp*dt}else{pose.y=ty;pose.p=tp}
+  const sk=sst(7.5,12,w)*(dt?1:0),jx=sk*(Math.sin(t*31)+Math.sin(t*47))*.0022;
+  const pi=pose.p+jx+.004*Math.sin(t*.8),he=(at([0,1,3,5,8,11,12,13,14,15,15,15,17],w)+Math.sin(t*.95)*at([.3,.4,.6,1,1.5,2,2.7,3.5,4.4,5.4,6.6,7.8,9.5],w))*.01745;
+  cp=Math.cos(pi);sp=Math.sin(pi);ch=Math.cos(he);sh=Math.sin(he);Y0w=wy;Y0=wy-SC*pose.y+sk*Math.sin(t*39)*.5;pose.wet=0;hits=[];flip=1;c=g;
+  g.setTransform(D,0,0,D,0,0);g.lineJoin='round';
+  sky(dt);for(let j=0;j<5;j++)layer(j);
+  c=g;ship();const lab=Math.abs(w-F)<4?ghosts():[];
+  layer(5);wash();
+  const rf=1-sst(.5,1.9,seaW);
+  if(rf>0){ // mirror image on a flat calm
+    if(!mirror)mirror=document.createElement('canvas');if(mirror.width!==cv.width||mirror.height!==cv.height){mirror.width=cv.width;mirror.height=cv.height}
+    const m=mirror.getContext('2d');m.setTransform(D,0,0,D,0,0);m.clearRect(0,0,W,H);c=m;flip=-1;m.lineJoin='round';m.beginPath();ship();flip=1;c=g;
+    for(let j=6;j<9;j++)layer(j);
+    g.globalAlpha=.42*rf;for(let y=wy|0;y<H;y+=3){const o=Math.sin(y*.21+t*1.6)*(.6+(y-wy)*.018)+Math.sin(y*.07-t)*.8;g.drawImage(mirror,0,y*D,mirror.width,3*D,o,y,W,3)}g.globalAlpha=1;
+    const G=g.createLinearGradient(0,wy,0,H);G.addColorStop(0,css(C.sea,0));G.addColorStop(1,css(C.sea,.75*rf));g.fillStyle=G;g.fillRect(0,wy,W,H-wy)}
+  else for(let j=6;j<9;j++)layer(j);
+  spray(dt,pose);air();labels(lab)}
+
+/* ---------- Page ---------- */
+const orderHTML=(f,d)=>{const to=d>0?f:f+1,s=STEPS[to],head=`<h2 class="o">${d>0?`Wind rises from ${f-1} to ${f}`:`Wind drops from ${f+1} to ${f}`}</h2>`;
+  if(f===0&&d>0)return`<h2 class="o">No wind</h2><ul><li style="--c:#8b9492">All sail is set, waiting for a breeze.</li></ul>`;
+  return head+'<ul>'+(s?s.map(o=>`<li style="--c:${COL[act(o[0],d)]}">${o[3][d>0?0:1]}</li>`).join(''):`<li style="--c:#8b9492">${QUIET[to][d>0?0:1]}</li>`)+'</ul>'};
+const nowHTML=f=>`<b>${KN[f]}</b> knot${f?'s':''} of wind<br>${f?`Waves ${f===12?'':'about '}<b>${SEA[f]} m</b>${f===12?' or more':''}`:'<b>Flat</b> sea'}<br>Canvas set: <b>${PCT[f]}%</b>`;
+function show(){
+  $('num').textContent=F;$('name').textContent=N[F];$('facts').innerHTML=nowHTML(F);$('orders').innerHTML=orderHTML(F,dir);
+  $('why').innerHTML=`<p>${WHY[F]}</p><q>${Q[F].replace('&','&amp;')}</q><small>Admiralty wording, as printed in the 1850s</small>`;
+  rng.value=F;rng.setAttribute('aria-valuetext',`Force ${F}, ${N[F]}`);
+  document.querySelectorAll('#ports span').forEach((e,i)=>e.classList.toggle('on',i===F));document.querySelectorAll('#rows tr').forEach((e,i)=>e.classList.toggle('on',i===F));
+  document.body.classList.toggle('dark',F>6);tune()}
+function setForce(f){f=clamp(f,0,12);if(f===F)return;dir=f>F?1:-1;F=f;show();history.replaceState(null,'','#'+F);if(calmMotion.matches)frame(0)}
+function fit(){ // hold the console at the height of its longest text, so the picture never jumps
+  const r=$('read'),o=$('orders');r.style.minHeight='';let m=0;const y=$('why'),n=$('now'),keep=[F,dir];
+  for(let f=0;f<13;f++)for(const d of[1,-1]){if(d<0&&f>11)continue;F=f;dir=d;show();m=Math.max(m,r.offsetHeight)}
+  [F,dir]=keep;show();r.style.minHeight=m+'px';
+  const b=$('stage').getBoundingClientRect();W=b.width;H=b.height;D=Math.min(2,devicePixelRatio||1);cv.width=W*D;cv.height=H*D;$('ports').style.setProperty('--cell',$('ports').clientWidth/13+'px');frame(0)}
+$('ports').insertAdjacentHTML('afterbegin',N.map((_,i)=>`<span aria-hidden="true">${i}</span>`).join(''));
+$('rows').innerHTML=N.map((n,i)=>`<tr><td><button type="button" data-f="${i}" aria-label="Show force ${i}">${i}</button></td><td>${n}</td><td class="hs">${CARRY[i]}</td><td><div class="bar"><i style="--p:${PCT[i]}"></i><span>${PCT[i]}%</span></div></td><td class="hs">${KN[i]}</td><td>${i?SEA[i]+' m':'Flat'}${i===12?'+':''}</td></tr>`).join('');
+$('rows').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setForce(+b.dataset.f);$('app').scrollIntoView({behavior:calmMotion.matches?'auto':'smooth'})});
+rng.addEventListener('input',()=>setForce(+rng.value));
+addEventListener('hashchange',()=>{const f=parseInt(location.hash.slice(1),10);if(f>=0&&f<=12)setForce(f)});
+/* Point at a sail to name it */
+const inside=(p,x,y)=>{let r=0;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])r=!r;return r};
+function point(e){const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,h=[...hits].reverse().find(q=>inside(q[1],x,y)),tip=$('tip');
+  if(!h)return tip.classList.remove('on');const q=plan(F)[h[0]],r=q.reef;
+  tip.textContent=`${NAME[h[0]]}: ${!q.set?'furled':r&&h[0][1]==='t'?r===4?'close-reefed':`${r} reef${r>1?'s':''} in`:r?'reefed':'set'}`;tip.style.left=clamp(x,90,W-90)+'px';tip.style.top=Math.max(48,y)+'px';tip.classList.add('on')}
+cv.addEventListener('pointermove',point);cv.addEventListener('pointerdown',point);cv.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')$('tip').classList.remove('on')});
+
+/* ---------- Sound: filtered noise for wind, sea and rigging ---------- */
+let au=null;
+function tune(){if(!au||!au.on)return;const T=au.x.currentTime,s=(p,v)=>p.setTargetAtTime(v,T,.7),k=F/12;
+  s(au.wind.g.gain,.02+.34*k*k+.05*k);s(au.wind.f.frequency,260+620*k);s(au.sea.g.gain,.05+.42*k);s(au.sea.f.frequency,170+330*k);s(au.rig.g.gain,F>5?.05*(F-5)/7:0);s(au.rig.f.frequency,620+75*F)}
+function sound(){
+  if(!au){const x=new(window.AudioContext||window.webkitAudioContext)(),b=x.createBuffer(1,x.sampleRate*4,x.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    const out=x.createGain();out.gain.value=0;out.connect(x.destination);
+    const ch1=(type,Q1,lf,dp)=>{const n=x.createBufferSource(),f=x.createBiquadFilter(),v=x.createGain(),a=x.createGain(),l=x.createOscillator(),lg=x.createGain();n.buffer=b;n.loop=true;f.type=type;f.Q.value=Q1;v.gain.value=0;l.frequency.value=lf;lg.gain.value=dp;l.connect(lg).connect(a.gain);n.connect(f).connect(v).connect(a).connect(out);n.start(Math.random()*3);l.start();return{f,g:v}};
+    au={x,out,on:false,wind:ch1('bandpass',.7,.13,.35),sea:ch1('lowpass',.4,.17,.5),rig:ch1('bandpass',14,.23,.5)}}
+  au.on=!au.on;au.x.resume();au.out.gain.setTargetAtTime(au.on?.8:0,au.x.currentTime,.25);tune();$('sound').textContent=au.on?'Sound on':'Sound off';$('sound').setAttribute('aria-pressed',au.on)}
+$('sound').addEventListener('click',sound);
+document.addEventListener('visibilitychange',()=>{if(au)document.hidden?au.x.suspend():au.on&&au.x.resume()});
+
+/* ---------- Go ---------- */
+let seen=true,prev=0;
+new IntersectionObserver(e=>{seen=e[0].isIntersecting}).observe($('stage'));
+let rw=0;addEventListener('resize',()=>{clearTimeout(rw);rw=setTimeout(fit,80)});
+spectrum();fit();document.fonts&&document.fonts.ready.then(fit);
+requestAnimationFrame(function loop(n){const dt=Math.min(.05,(n-prev)/1000||0);prev=n;if(seen&&!calmMotion.matches&&dt>0)frame(dt);requestAnimationFrame(loop)});
+calmMotion.addEventListener('change',()=>frame(0));
+}
+</script>
+</body>
+</html>
