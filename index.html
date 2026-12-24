@@ -35,7 +35,9 @@ button{font:inherit;color:inherit;cursor:pointer}
 #title h1{font:400 clamp(26px,3.3vw,44px)/1.05 var(--face)}
 #title p{margin-top:8px;font-size:17px;line-height:1.35;max-width:32ch}
 .dark #title{color:#fff}
-#sound{position:absolute;right:max(16px,env(safe-area-inset-right));top:16px;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(21,25,28,.82);color:#fff;font-weight:700;font-size:16px}
+#tools{position:absolute;right:max(16px,env(safe-area-inset-right));top:16px;display:flex;gap:10px;align-items:center}
+#sound,#coffee{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(21,25,28,.82);color:#fff;font-weight:700;font-size:16px;line-height:1;white-space:nowrap;text-decoration:none}
+#coffee{background:var(--ochre);color:#15191c}#coffee:hover{background:#efbd5b}
 #tip{position:absolute;pointer-events:none;background:var(--hull);color:#fff;padding:5px 10px;border-radius:4px;font-size:15px;font-weight:500;white-space:nowrap;opacity:0;transition:opacity .15s;transform:translate(-50%,-140%)}
 #tip.on{opacity:1}
 
@@ -82,12 +84,13 @@ tr.on td{background:rgba(255,255,255,.07)}
 .bar i{display:block;width:calc(var(--p)*.72%);height:16px;background:var(--ochre);flex:none}
 .bar span{white-space:nowrap}
 .notes{margin-top:34px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 44px;font-size:16px;color:#d5e2e3}
-.notes a{color:#fff}
+.notes a,.thanks a{color:#fff}
+.thanks{margin-top:28px;padding-top:20px;border-top:1px solid rgba(255,255,255,.18);font-size:17px}
 
 @media(max-width:900px){#read{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px 26px}#why{display:none}#num{font-size:64px}#name{font-size:22px}.cols,.notes{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){
   body{font-size:16px}#title{left:16px;top:14px;max-width:62vw}#title p{font-size:15px;margin-top:5px}
-  #sound{right:12px;top:12px;padding:0 13px;font-size:15px}
+  #tools{right:12px;top:12px;flex-direction:column-reverse;align-items:flex-end;gap:8px}#sound,#coffee{padding:0 13px;font-size:15px}
   #ports span{width:88%;font-size:15px}#strake{height:56px;padding-inline:6px}
   #read{grid-template-columns:minmax(0,1fr);padding:10px 16px 0;gap:8px}
   #num{font-size:52px}#name{font-size:21px;padding-top:0}#facts{margin-top:2px;font-size:15px}#orders li{margin-top:3px}
@@ -100,7 +103,7 @@ tr.on td{background:rgba(255,255,255,.07)}
   <div id="stage">
     <canvas id="sea" role="img" aria-label="A three-masted frigate at sea. Her sails, the waves and the sky change with the wind force."></canvas>
     <div id="title"><h1>Beaufort's frigate</h1><p>Raise the wind and see which sails she has to give up.</p></div>
-    <button id="sound" type="button" aria-pressed="false">Sound off</button>
+    <div id="tools"><a id="coffee" href="https://buymeacoffee.com/mkvakin" target="_blank" rel="noopener">☕ Buy me a coffee</a><button id="sound" type="button" aria-pressed="false">Sound off</button></div>
     <div id="tip" role="status"></div>
   </div>
   <div id="console">
@@ -128,6 +131,7 @@ tr.on td{background:rgba(255,255,255,.07)}
     <p>Wave heights are drawn to the same scale as the ship. They assume the wind has blown long enough, over enough open water, to raise the full sea. A real sea lags behind the wind.</p>
     <p>Canvas percentages are measured from this drawing, so treat them as a guide to the pattern and not as naval records.</p>
   </div>
+  <p class="thanks">This page is free and open source. If you enjoyed it, you can <a href="https://buymeacoffee.com/mkvakin" target="_blank" rel="noopener">buy me a coffee</a> or <a href="https://github.com/sponsors/mkvakin" target="_blank" rel="noopener">sponsor me on GitHub</a>. The code is <a href="https://github.com/mkvakin/beaufort-frigate" target="_blank" rel="noopener">on GitHub</a> under the MIT License.</p>
 </div></section>
 
 <script>
@@ -463,7 +467,7 @@ function labels(lab){
   const small=W<620,fs=small?14:16,hgt=small?25:30;g.font=`700 ${fs}px "Alegreya Sans","Gill Sans",sans-serif`;g.textBaseline='middle';
   for(const side of'RL'){let last=-99;const base=side==='R'?X0+SC*(small?62:104):X0-SC*(small?70:104);
     lab.filter(l=>l.side===side).sort((a,b)=>a.p[1]-b.p[1]).forEach(l=>{
-      const tw=g.measureText(l.t).width+(small?26:32),x=small?(side==='R'?W-tw-6:6):clamp(side==='R'?base:base-tw,6,W-tw-6),y=clamp(Math.max(l.p[1]-hgt*.5,last+hgt+5),small?96:20,H-hgt-6);last=y;
+      const tw=g.measureText(l.t).width+(small?26:32),x=small?(side==='R'?W-tw-6:6):clamp(side==='R'?base:base-tw,6,W-tw-6),y=clamp(Math.max(l.p[1]-hgt*.5,last+hgt+5),small?114:66,H-hgt-6);last=y;
       const ex=l.p[0]<x?x:l.p[0]>x+tw?x+tw:l.p[0];
       g.strokeStyle='rgba(21,25,28,.55)';g.lineWidth=4;g.beginPath();g.moveTo(ex,y+hgt/2);g.lineTo(...l.p);g.stroke();g.strokeStyle=l.col;g.lineWidth=2;g.stroke();
       g.beginPath();g.arc(...l.p,4.5,0,7);g.fillStyle=l.col;g.fill();g.strokeStyle='#15191c';g.lineWidth=1.5;g.stroke();

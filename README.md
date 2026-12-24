@@ -31,4 +31,8 @@ Open `index.html` in a browser. The whole app is that one file, with no build st
 
 ## License
 
-MIT
+Beaufort's frigate is free software under the MIT License. You may use, copy, change and share it. See the `LICENSE` file.
+
+## Support
+
+Beaufort's frigate is free. If you enjoyed it, you can [buy me a coffee](https://buymeacoffee.com/mkvakin) or [sponsor me on GitHub](https://github.com/sponsors/mkvakin). The **Sponsor** button at the top of this page offers both.
